@@ -365,7 +365,7 @@ export function TagsPanel({ tags, upsert, remove }: { tags: IdTag[]; upsert: (t:
             {tags.map((t) => (
               <tr key={t.idTag}>
                 <td className="mono">{t.idTag}</td>
-                <td className="muted">{t.label}</td>
+                <td className="muted wrap">{t.label}</td>
                 <td>
                   <select className={`select select-sm st-${t.status}`} value={t.status} onChange={(e) => upsert({ ...t, status: e.target.value as TagStatus })}>
                     {TAG_STATUSES.map((s) => (
