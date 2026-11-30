@@ -10,32 +10,16 @@ import { ATTACKS, type AttackFlags, type AttackId, type RogueAction, type Server
 const PORT = Number(process.env.PORT ?? 8082);
 const STATIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web/dist');
 
-/** Default mix: broadly rogue, but the two noisiest modes (flood, reconnect
- *  storm) start off so a fresh `docker compose up` stays legible. Toggle them
- *  in the GUI, or set ROGUE_ATTACKS. */
-const DEFAULT_ON: AttackId[] = [
-  'badHandshakePath',
-  'badChargePointId',
-  'badSubprotocol',
-  'handshakeExtras',
-  'oversized',
-  'sqlInjection',
-  'xssPayload',
-  'pathTraversal',
-];
-
+/** Every attack mode starts off. Enable modes in the GUI, or set
+ *  ROGUE_ATTACKS (a comma list, or "all"). */
 function parseAttacks(): AttackFlags {
   const flags = Object.fromEntries(ATTACKS.map((a) => [a.id, false])) as AttackFlags;
   const raw = (process.env.ROGUE_ATTACKS ?? '').trim();
-  if (!raw) {
-    for (const id of DEFAULT_ON) flags[id] = true;
-    return flags;
-  }
+  if (!raw || raw.toLowerCase() === 'none') return flags;
   if (raw.toLowerCase() === 'all') {
     for (const a of ATTACKS) flags[a.id] = true;
     return flags;
   }
-  if (raw.toLowerCase() === 'none') return flags;
   const wanted = new Set(raw.split(',').map((s) => s.trim()));
   const valid = new Set(ATTACKS.map((a) => a.id));
   for (const id of wanted) {
@@ -45,7 +29,7 @@ function parseAttacks(): AttackFlags {
   return flags;
 }
 
-const armed = (process.env.ROGUE_ARMED ?? 'true').toLowerCase() !== 'false';
+const armed = (process.env.ROGUE_ARMED ?? 'false').toLowerCase() === 'true';
 
 const rogue = new RogueCharger(
   {
