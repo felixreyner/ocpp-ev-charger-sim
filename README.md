@@ -41,9 +41,8 @@ npm run dev         # CSMS on :5173 (backend :8080, OCPP :9000), charger on :517
 
 **http://localhost:8083** drives the CSMS, the charger and the rogue charger from one browser tab, so a live demo never has to switch tabs.
 
-- **Mission control** (key `1`) puts everything on one screen: headline KPIs, the charger with both connectors (plug in, tap cards, faults, protocol and sim speed), the CSMS station list and remote control, the live power chart, a compact rogue control card, and one OCPP traffic view you can flip between *all stations (CSMS)*, the charger, or the rogue node.
-- **CSMS / Charger / Rogue** (keys `2`, `3`, `4`) open each original GUI full size, inside the same page.
-- `A` arms or disarms the rogue node from anywhere. When it fires, the rogue card and the CSMS station panel flash, and the KPI strip shows the real charger still serving.
+- **CSMS / Charger / Rogue** (keys `1`, `2`, `3`) open each original GUI full size, inside the same page. The CSMS tab opens first.
+- `A` arms or disarms the rogue node from anywhere. The rogue node starts disarmed with every attack mode off, so pick the modes you want in the Rogue tab before arming it.
 
 It is not a copy: the dashboard reuses the real React components, and its small server just relays each part's live socket to the existing containers (`CSMS_UI`, `CHARGER_UI`, `ROGUE_UI`). The standalone GUIs on 8080 / 8081 / 8082 keep working and stay in sync with it.
 
@@ -102,9 +101,9 @@ The three injection modes send **structurally valid** OCPP frames whose string f
 | --- | --- | --- |
 | `CHARGE_POINT_ID` | `ROGUE-666` | How it appears on the dashboard |
 | `OCPP_VERSION` | `ocpp1.6` | `ocpp1.6` or `ocpp2.0.1` |
-| `ROGUE_ARMED` | `true` | Start misbehaving on boot (toggle live in the GUI) |
+| `ROGUE_ARMED` | `false` | Set `true` to start misbehaving on boot (toggle live in the GUI) |
 | `ROGUE_INTENSITY` | `1` | `1`–`8`, scales how fast attacks fire |
-| `ROGUE_ATTACKS` | *(a broad default)* | Comma list of modes, or `all` / `none`. Unset = all four handshake-abuse modes plus the in-frame modes except the noisiest `flood` and `reconnectStorm` (so `badHandshakePath,badChargePointId,badSubprotocol,handshakeExtras,oversized,sqlInjection,xssPayload,pathTraversal`) |
+| `ROGUE_ATTACKS` | *(none)* | Comma list of modes, or `all` / `none`. Unset = every attack mode starts off, so nothing fires until you enable modes and arm the node in the GUI |
 
 To leave it out of a run entirely: `docker compose up --build csms charger`.
 
