@@ -200,6 +200,12 @@ kbd {
 }
 .demo .scope-rogue.full-view .rogue-grid > .col:last-child > .inspector {
   top: calc(var(--nav-h) + 18px);
+  height: calc(100vh - var(--nav-h) - 36px);
+}
+@media (max-width: 1100px) {
+  .demo .scope-rogue.full-view .rogue-grid > .col:last-child > .inspector {
+    height: 640px;
+  }
 }
 .demo .full-view .loading {
   min-height: calc(100vh - var(--nav-h));

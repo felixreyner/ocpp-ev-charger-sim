@@ -119,7 +119,7 @@ body::after {
 /* -------------------------------------------------------- layout */
 .rogue-grid {
   display: grid;
-  grid-template-columns: minmax(340px, 440px) 1fr;
+  grid-template-columns: minmax(0, 1.15fr) minmax(400px, 1fr);
   gap: 18px;
   align-items: start;
 }
@@ -127,14 +127,35 @@ body::after {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
 }
 .rogue-grid > .col:last-child > .inspector {
   position: sticky;
   top: 18px;
+  height: calc(100vh - 36px);
+  max-height: 1100px;
+}
+.rogue-grid > .col:last-child > .inspector .seq-list {
+  min-height: 0;
+}
+.rogue-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+@media (max-width: 1400px) {
+  .rogue-top {
+    grid-template-columns: 1fr;
+  }
 }
 @media (max-width: 1100px) {
   .rogue-grid {
     grid-template-columns: 1fr;
+  }
+  .rogue-grid > .col:last-child > .inspector {
+    position: static;
+    height: 640px;
   }
 }
 
@@ -147,8 +168,10 @@ body::after {
 .kv {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 6px 12px;
+  gap: 8px 16px;
   font-size: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--panel-border);
 }
 .kv span {
   color: var(--muted);
@@ -163,7 +186,7 @@ code.err {
   color: var(--bad);
 }
 .conn-actions {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .pill {
@@ -196,31 +219,46 @@ code.err {
 /* -------------------------------------------------------- telemetry */
 .stat-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 .stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   text-align: center;
-  padding: 10px 6px;
+  padding: 12px 6px;
   border-radius: 12px;
   background: rgba(2, 6, 15, 0.45);
   border: 1px solid var(--panel-border);
 }
 .stat-n {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
+  line-height: 1.2;
   color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 .stat-l {
-  font-size: 10.5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--muted);
-  margin-top: 2px;
+  margin-top: 4px;
+  line-height: 1.3;
 }
 .intensity {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 12px;
+  border-top: 1px solid var(--panel-border);
+}
+.intensity > .muted {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 .seg-btn {
   border: 0;
@@ -241,11 +279,19 @@ code.err {
 /* -------------------------------------------------------- attack grid */
 .attack-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 10px;
 }
+.attack-family {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
 .attack-card {
-  padding: 11px 12px;
+  padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid var(--panel-border);
   background: rgba(2, 6, 15, 0.4);
@@ -283,8 +329,8 @@ code.err {
 }
 .attack-blurb {
   margin: 0;
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 11.5px;
+  line-height: 1.5;
   color: var(--muted);
   flex: 1;
 }
@@ -296,6 +342,8 @@ code.err {
 }
 .btn-xs {
   align-self: flex-start;
+  margin-top: 2px;
+  min-height: 26px;
   padding: 4px 10px;
   font-size: 11px;
   border-radius: 8px;
@@ -316,8 +364,10 @@ code.err {
 .target-label {
   display: block;
   margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
 }
 .target-input-row {
   display: flex;
@@ -327,6 +377,7 @@ code.err {
 .target-input {
   flex: 1;
   min-width: 0;
+  min-height: 34px;
   background: rgba(2, 6, 15, 0.7);
   border: 1px solid var(--panel-border-strong);
   border-radius: 10px;
@@ -351,7 +402,7 @@ code.err {
 }
 .target-sub code {
   color: #cbd5e1;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 .target-sub .err {
   color: var(--bad);

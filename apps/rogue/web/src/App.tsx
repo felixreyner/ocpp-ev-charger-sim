@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { MessageInspector, Toasts, ago, useLiveSocket } from '@sim/ui';
-import { ATTACKS, stormRatePerSecond, type AttackId, type RogueAction, type RogueState } from '../../server/types.ts';
+import { ATTACKS, HANDSHAKE_ATTACK_IDS, stormRatePerSecond, type AttackId, type RogueAction, type RogueState } from '../../server/types.ts';
 
 const INTENSITIES = [1, 2, 4, 8];
+
+const isHandshake = (id: string) => (HANDSHAKE_ATTACK_IDS as readonly string[]).includes(id);
 
 const isWsUrl = (v: string) => /^wss?:\/\/.+/i.test(v.trim());
 
@@ -99,24 +101,31 @@ function AttackRow({ s, act }: { s: RogueState; act: (a: RogueAction) => void })
         </div>
       </header>
       <div className="panel-body attack-grid">
-        {ATTACKS.map((a) => {
+        {ATTACKS.map((a, i) => {
           const on = s.attacks[a.id];
           const fired = s.stats.attacksFired[a.id] ?? 0;
+          const handshake = isHandshake(a.id);
+          const familyStart = i === 0 || isHandshake(ATTACKS[i - 1]!.id) !== handshake;
           return (
-            <div key={a.id} className={`attack-card ${on ? 'on' : ''}`}>
-              <label className="attack-top">
-                <input type="checkbox" checked={on} onChange={(e) => act({ type: 'toggle', attack: a.id as AttackId, on: e.target.checked })} />
-                <span className="attack-name">{a.label}</span>
-                {fired > 0 && <span className="attack-count mono">{fired}</span>}
-              </label>
-              <p className="attack-blurb">{a.blurb}</p>
-              {a.id === 'reconnectStorm' && (
-                <p className="attack-rate mono">≈ {stormRatePerSecond(s.config.intensity)} new connections/sec at ×{s.config.intensity}</p>
+            <Fragment key={a.id}>
+              {familyStart && (
+                <div className="attack-family">{handshake ? 'Handshake abuse · caught by gateway OpenAPI validation' : 'In-frame · caught over the open WebSocket'}</div>
               )}
-              <button className="btn btn-xs" onClick={() => act({ type: 'burst', attack: a.id as AttackId })} disabled={a.id === 'reconnectStorm'}>
-                Fire once
-              </button>
-            </div>
+              <div className={`attack-card ${on ? 'on' : ''}`}>
+                <label className="attack-top">
+                  <input type="checkbox" checked={on} onChange={(e) => act({ type: 'toggle', attack: a.id as AttackId, on: e.target.checked })} />
+                  <span className="attack-name">{a.label}</span>
+                  {fired > 0 && <span className="attack-count mono">{fired}</span>}
+                </label>
+                <p className="attack-blurb">{a.blurb}</p>
+                {a.id === 'reconnectStorm' && (
+                  <p className="attack-rate mono">≈ {stormRatePerSecond(s.config.intensity)} new connections/sec at ×{s.config.intensity}</p>
+                )}
+                <button className="btn btn-xs" onClick={() => act({ type: 'burst', attack: a.id as AttackId })} disabled={a.id === 'reconnectStorm'}>
+                  Fire once
+                </button>
+              </div>
+            </Fragment>
           );
         })}
       </div>
@@ -166,82 +175,84 @@ export function App() {
 
       <div className="rogue-grid">
         <div className="col">
-          <section className="panel">
-            <header className="panel-head">
-              <h2>🎯 Target CSMS</h2>
-              <ConnBadge s={s} />
-            </header>
-            <div className="panel-body">
-              <TargetEditor s={s} act={act} />
-              <div className="kv">
-                <span>Identity</span>
-                <code>{s.config.chargePointId}</code>
-                <span>Subprotocol</span>
-                <code>{s.config.version}</code>
-                <span>Socket opens</span>
-                <code>{s.connection.socketOpens}</code>
-                {s.connection.error && (
-                  <>
-                    <span>Last error</span>
-                    <code className="err">{s.connection.error}</code>
-                  </>
-                )}
+          <div className="rogue-top">
+            <section className="panel">
+              <header className="panel-head">
+                <h2>🎯 Target CSMS</h2>
+                <ConnBadge s={s} />
+              </header>
+              <div className="panel-body">
+                <TargetEditor s={s} act={act} />
+                <div className="kv">
+                  <span>Identity</span>
+                  <code>{s.config.chargePointId}</code>
+                  <span>Subprotocol</span>
+                  <code>{s.config.version}</code>
+                  <span>Socket opens</span>
+                  <code>{s.connection.socketOpens}</code>
+                  {s.connection.error && (
+                    <>
+                      <span>Last error</span>
+                      <code className="err">{s.connection.error}</code>
+                    </>
+                  )}
+                </div>
+                <div className="conn-actions">
+                  {s.connection.state === 'disconnected' ? (
+                    <button className="btn btn-sm btn-primary" onClick={() => act({ type: 'connect' })}>
+                      Connect
+                    </button>
+                  ) : (
+                    <button className="btn btn-sm" onClick={() => act({ type: 'disconnect' })}>
+                      Disconnect
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="conn-actions">
-                {s.connection.state === 'disconnected' ? (
-                  <button className="btn btn-sm btn-primary" onClick={() => act({ type: 'connect' })}>
-                    Connect
-                  </button>
-                ) : (
-                  <button className="btn btn-sm" onClick={() => act({ type: 'disconnect' })}>
-                    Disconnect
-                  </button>
-                )}
-              </div>
-            </div>
-          </section>
+            </section>
 
-          <section className="panel">
-            <header className="panel-head">
-              <h2>📊 Attack telemetry</h2>
-            </header>
-            <div className="panel-body stat-row">
-              <div className="stat">
-                <div className="stat-n mono">{s.stats.framesSent}</div>
-                <div className="stat-l">frames sent</div>
+            <section className="panel">
+              <header className="panel-head">
+                <h2>📊 Attack telemetry</h2>
+              </header>
+              <div className="panel-body stat-row">
+                <div className="stat">
+                  <div className="stat-n mono">{s.stats.framesSent}</div>
+                  <div className="stat-l">frames sent</div>
+                </div>
+                <div className="stat">
+                  <div className="stat-n mono">{enabledCount}</div>
+                  <div className="stat-l">modes on</div>
+                </div>
+                <div className="stat">
+                  <div className="stat-n mono">{s.stats.injectionProbes}</div>
+                  <div className="stat-l">injection probes</div>
+                </div>
+                <div className="stat">
+                  <div className="stat-n mono">{s.stats.handshakeProbes}</div>
+                  <div className="stat-l">handshake probes</div>
+                </div>
+                <div className="stat">
+                  <div className="stat-n mono">{s.stats.handshakeBlocked}</div>
+                  <div className="stat-l">gateway blocked</div>
+                </div>
+                <div className="stat">
+                  <div className="stat-n mono">{s.stats.lastAttack ? ago(s.stats.lastAttack.at) : '—'}</div>
+                  <div className="stat-l">last probe</div>
+                </div>
               </div>
-              <div className="stat">
-                <div className="stat-n mono">{enabledCount}</div>
-                <div className="stat-l">modes on</div>
+              <div className="panel-body intensity">
+                <span className="muted small">Intensity</span>
+                <div className="seg">
+                  {INTENSITIES.map((v) => (
+                    <button key={v} className={`seg-btn ${s.config.intensity === v ? 'active' : ''}`} onClick={() => act({ type: 'intensity', value: v })}>
+                      ×{v}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="stat">
-                <div className="stat-n mono">{s.stats.injectionProbes}</div>
-                <div className="stat-l">injection probes</div>
-              </div>
-              <div className="stat">
-                <div className="stat-n mono">{s.stats.handshakeProbes}</div>
-                <div className="stat-l">handshake probes</div>
-              </div>
-              <div className="stat">
-                <div className="stat-n mono">{s.stats.handshakeBlocked}</div>
-                <div className="stat-l">gateway blocked</div>
-              </div>
-              <div className="stat">
-                <div className="stat-n mono">{s.stats.lastAttack ? ago(s.stats.lastAttack.at) : '—'}</div>
-                <div className="stat-l">last probe</div>
-              </div>
-            </div>
-            <div className="panel-body intensity">
-              <span className="muted small">Intensity</span>
-              <div className="seg">
-                {INTENSITIES.map((v) => (
-                  <button key={v} className={`seg-btn ${s.config.intensity === v ? 'active' : ''}`} onClick={() => act({ type: 'intensity', value: v })}>
-                    ×{v}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
+            </section>
+          </div>
 
           <AttackRow s={s} act={act} />
         </div>
